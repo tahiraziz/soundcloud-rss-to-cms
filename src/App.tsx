@@ -52,7 +52,7 @@ export function App({ collection }: AppProps) {
                 onImport={async () => {
                     setScreen({ type: "importing", feed })
                     try {
-                        const { results } = await importEpisodes(collection, feed.newEpisodes)
+                        const { results } = await importEpisodes(collection, feed.episodes, feed.newEpisodes)
                         setScreen({ type: "result", results })
                     } catch (error) {
                         console.error(error)

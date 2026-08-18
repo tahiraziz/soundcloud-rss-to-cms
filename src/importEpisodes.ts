@@ -5,8 +5,10 @@ import type {
     ManagedCollectionItemInput,
 } from "@framer/plugin"
 import { deriveEpisodeId } from "./dedup"
-import type { ParsedEpisode } from "./rss"
 import { getSpecialsCount, resolveSeasonInfo, setSpecialsCount, type ResolvedEpisode } from "./seasonLabeling"
+import { syncSeasons } from "./seasonsSync"
+import type { ParsedEpisode } from "./rss"
+import { slugify } from "./slug"
 
 // Idempotent — safe to call on every plugin open. setFields() re-declares
 // this exact set of fields each time; omitted fields would be removed, but
@@ -32,15 +34,6 @@ export const COLLECTION_FIELDS: ManagedCollectionFieldInput[] = [
     { id: "sortOrder", name: "Season Sort Order", type: "number" },
 ]
 
-function slugify(value: string): string {
-    const slug = value
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-    return slug || "episode"
-}
-
 // Titles repeat across episodes in this feed (e.g. multiple episodes named
 // "Mercy" in different seasons) — Framer rejects a slug collision outright,
 // so every slug is disambiguated. Regular episodes use season/episode
@@ -50,7 +43,7 @@ function slugify(value: string): string {
 // alone is already guaranteed unique.
 function buildSlug(episode: ParsedEpisode, resolved: ResolvedEpisode): string {
     if (episode.season !== null && episode.episode !== null) {
-        return `${slugify(episode.title)}-s${episode.season}-e${episode.episode}`
+        return `${slugify(episode.title, "episode")}-s${episode.season}-e${episode.episode}`
     }
     return `specialepisodes-${resolved.episodeNumber}`
 }
@@ -150,7 +143,15 @@ async function importItemsIndividually(
     return results
 }
 
-export async function importEpisodes(collection: ManagedCollection, newEpisodes: ParsedEpisode[]): Promise<ImportSummary> {
+// `allEpisodes` is the full parsed feed (not just `newEpisodes`) — needed
+// by the Seasons sync (prd-seasons.md §4) to know which season each
+// already-imported episode belongs to, since ManagedCollection has no API
+// to read back an existing item's field values.
+export async function importEpisodes(
+    collection: ManagedCollection,
+    allEpisodes: ParsedEpisode[],
+    newEpisodes: ParsedEpisode[]
+): Promise<ImportSummary> {
     await collection.setFields(COLLECTION_FIELDS)
 
     const existingItemIds = await collection.getItemIds()
@@ -205,6 +206,17 @@ export async function importEpisodes(collection: ManagedCollection, newEpisodes:
     // on addItems()'s own (undocumented) insertion order.
     if (importedIds.length > 0) {
         await collection.setItemOrder([...importedIds, ...existingItemIds])
+
+        // prd-seasons.md §4/§6: background effect of this same import run,
+        // gated on there being something new for the Seasons collection to
+        // reflect. Passes every episode actually present in the Episodes
+        // collection (old + newly imported) — filtered from the full feed
+        // parse, not just this run's new batch, and excluding anything
+        // skipped/failed above (which never became a real CMS item and
+        // would otherwise produce a dangling reference).
+        const currentIds = new Set([...existingItemIds, ...importedIds])
+        const episodesInCollection = allEpisodes.filter(episode => currentIds.has(deriveEpisodeId(episode)))
+        await syncSeasons(collection, episodesInCollection)
     }
 
     return { results }

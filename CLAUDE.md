@@ -3,6 +3,10 @@
 Framer plugin that imports SoundCloud podcast RSS episodes into a Framer CMS collection.
 Full spec: see PRD.md
 
+The plugin also maintains a second Managed Collection, Seasons, so each season
+(and Special Episodes) can have its own page — title, image, and its episode
+list. Full spec: see prd-seasons.md.
+
 ## Hard rules — do not violate
 - Never modify or overwrite an existing CMS item. If an episode's dedup key
   (guid, fallback enclosure URL) already exists in the collection, skip it entirely.
@@ -50,6 +54,49 @@ Full spec: see PRD.md
   directly from plugin code. Image URLs (itunes:image) do NOT need to route
   through the Worker — confirmed live, Framer ingests external image URLs
   server-side with no CORS issue.
+
+## Hard rules — Seasons collection (see prd-seasons.md for full spec)
+- Second Managed Collection, one item per season label (including a single
+  item for Special Episodes) — not a second field on Episode items. Dedup id
+  strips non-alphanumeric characters entirely rather than hyphenating them
+  (`"Season 7"` → `season7`, `"Special Episodes"` → `specialepisodes` — no
+  hyphens, matching the `specialepisodes-<n>` episode-slug convention
+  above), so the same season item is always found and reused, never
+  duplicated.
+- Only `Season`, `Episodes` (a `multiCollectionReference` → Episodes
+  collection, sorted Episode Number **descending** — newest episode first),
+  and `Episode Count` (just `episodes.length`, not tracked independently)
+  are plugin-owned and kept current every sync. `Season Title` and
+  `Season Image` are `userEditable: true` and created **blank** — same SDK
+  constraint as the episode-import rules above: a
+  `userEditable` field can never be written by the plugin via `addItems()`,
+  not even to set a default at creation. There is no season-level title or
+  artwork anywhere in the RSS feed to prefill from anyway (`itunes:image` is
+  per-episode only) — don't try to invent a smart default for either field.
+- Updating an existing season's `Episodes` list (appending newly-imported
+  episodes) must never include `Season Title`/`Season Image` in that
+  `addItems()` call, relying on the SDK's current partial-merge-on-update
+  behavior (fields omitted from the payload are left as-is). That behavior
+  is documented as changing to a full replace in framer-plugin **v4.0.0** —
+  re-verify this mechanism against the SDK docs before ever upgrading that
+  dependency, since a naive bump would silently start wiping every season's
+  Title/Image on the next sync.
+- Both collections are synced in one plugin run (same launch, same "Import N
+  Episodes" action) via `framer.getManagedCollections()` /
+  `framer.createManagedCollection()` — not a second plugin mode or a
+  separate launch against the Seasons collection.
+- No delete/prune behavior for Season items either — same no-delete rule as
+  Episodes.
+- "Episode 0" entries (Season 1's "Why SoulFood", Season 7's "The Divine
+  Gaze") count as a normal episode number, same as any other — no
+  special-casing (see prd-seasons.md §10).
+- Recurring replay titles in Special Episodes (e.g. "Night Journey",
+  "Heavenly Ascent" each appearing 3x across different years) each stay
+  their own distinct Special Episodes list entry, permanently — never
+  collapsed or deduplicated by title (see prd-seasons.md §10).
+- The season page template itself (binding `Season Title`/`Season
+  Image`/`Episodes` into a layout) is built by hand in Framer's site editor
+  — not plugin output.
 
 ## Workflow
 - Build in phases (see PRD §4-6). Confirm one phase works before moving to the next.
