@@ -7,6 +7,8 @@ The plugin also maintains a second Managed Collection, Seasons, so each season
 (and Special Episodes) can have its own page — title, image, and its episode
 list. Full spec: see prd-seasons.md.
 
+Show notes URL auto-linking (planned): see prd-notes-links.md.
+
 ## Hard rules — do not violate
 - Never modify or overwrite an existing CMS item. If an episode's dedup key
   (guid, fallback enclosure URL) already exists in the collection, skip it entirely.

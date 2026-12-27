@@ -16,7 +16,7 @@ A Framer plugin that imports podcast episodes from a SoundCloud RSS feed into a 
 |---|---|---|
 | Slug/Title | Plain text (native slug field) | `<title>`, stripped of the "Episode SS.EE - " prefix (see §5) — only the actual title text remains |
 | Subtitle | Plain text | `<itunes:subtitle>` |
-| Notes | Formatted text | `<description>` (fallback: `<itunes:summary>`) |
+| Notes | Formatted text | `<description>` (fallback: `<itunes:summary>`) — see `prd-notes-links.md` for planned URL auto-linking |
 | Audio URL | Plain text | `<enclosure url="...">` |
 | Episode Art | Image | `<itunes:image href="...">` (fallback: channel `<itunes:image>` if item-level missing) |
 | Published Date | Date | `<pubDate>` |
