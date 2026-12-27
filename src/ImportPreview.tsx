@@ -10,7 +10,7 @@ interface FieldMappingRow {
 const FIELD_MAPPING_ROWS: FieldMappingRow[] = [
     { name: "Slug/Title", source: "Title regex-parsed from <title> → Plain text" },
     { name: "Subtitle", source: "<itunes:subtitle> → Plain text" },
-    { name: "Notes", source: "<description>, fallback <itunes:summary> → Formatted text" },
+    { name: "Notes", source: "<description>, fallback <itunes:summary> (auto-linked) → Formatted text" },
     { name: "Audio URL", source: "<enclosure url> → Plain text" },
     { name: "Episode Art", source: "itunes:image → Image" },
     { name: "Published Date", source: "<pubDate> → Date" },

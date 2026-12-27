@@ -5,6 +5,7 @@ import type {
     ManagedCollectionItemInput,
 } from "@framer/plugin"
 import { deriveEpisodeId } from "./dedup"
+import { linkifyNotes } from "./linkifyNotes"
 import { getSpecialsCount, resolveSeasonInfo, setSpecialsCount, type ResolvedEpisode } from "./seasonLabeling"
 import { syncSeasons } from "./seasonsSync"
 import type { ParsedEpisode } from "./rss"
@@ -52,7 +53,7 @@ function buildFieldData(episode: ParsedEpisode, resolved: ResolvedEpisode, inclu
     const fieldData: FieldDataInput = {
         title: { type: "string", value: episode.title },
         subtitle: { type: "string", value: episode.subtitle },
-        notes: { type: "formattedText", value: episode.notes },
+        notes: { type: "formattedText", value: linkifyNotes(episode.notes) },
         audioUrl: { type: "string", value: episode.audioUrl },
         publishedDate: { type: "date", value: episode.pubDate ? new Date(episode.pubDate).toISOString() : null },
         season: { type: "string", value: resolved.seasonLabel },
